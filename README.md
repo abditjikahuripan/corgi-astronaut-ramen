@@ -4,10 +4,11 @@
 [![rank](https://make.fun/badge/u-anhtan7d123-corgi-astronaut-slurping-ramen-in-zero-f73bc4e8/abditjikahuripan/corgi-astronaut-ramen/rank.svg)](https://make.fun/bounty/u-anhtan7d123-corgi-astronaut-slurping-ramen-in-zero-f73bc4e8/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-anhtan7d123-corgi-astronaut-slurping-ramen-in-zero-f73bc4e8)
 [![reward](https://make.fun/badge/u-anhtan7d123-corgi-astronaut-slurping-ramen-in-zero-f73bc4e8/abditjikahuripan/corgi-astronaut-ramen/reward.svg)](https://make.fun/bounty/u-anhtan7d123-corgi-astronaut-slurping-ramen-in-zero-f73bc4e8?utm_source=github&utm_medium=readme&utm_campaign=u-anhtan7d123-corgi-astronaut-slurping-ramen-in-zero-f73bc4e8)
 
-A cheerful corgi in a tiny astronaut suit floats by a porthole over Earth,
-slurping instant ramen with chopsticks while droplets and a runaway egg
-drift away in zero gravity. One original picture, drawn by a pure-stdlib
-Python rasterizer (supersampled shapes, gradients, its own PNG encoder).
+A big-eyed corgi astronaut joyfully slurps a dramatic lift of ramen
+noodles in zero gravity, chopsticks in paw, while a runaway egg,
+narutomaki, shrimp, chili and broth droplets orbit around its helmet
+over Earth. One original picture, drawn by a pure-stdlib Python
+rasterizer (supersampled shapes, gradients, its own PNG encoder).
 
 ## Run it
 

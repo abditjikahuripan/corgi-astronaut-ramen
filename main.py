@@ -121,293 +121,178 @@ def bez(p0, p1, p2, p3, n=60):
 
 
 # palette
-SPACE1 = (10, 14, 48)
-SPACE2 = (38, 30, 96)
-WALL = (196, 205, 224)
-WALL_D = (140, 152, 184)
-SUIT = (244, 246, 252)
-SUIT_SH = (198, 208, 232)
-ACCENT = (255, 122, 61)
-TEAL = (38, 198, 196)
-CORGI = (232, 150, 74)
-CORGI_D = (196, 108, 44)
-CREAM = (255, 240, 216)
-PINK = (255, 158, 170)
-INK = (42, 34, 52)
-NOODLE = (255, 205, 96)
-BROTH = (255, 166, 66)
-EARTH = (64, 140, 240)
-LAND = (86, 204, 140)
 
+# palette v2: deep space vs warm corgi/ramen (complementary contrast)
+NAVY=(10,14,52); NAVY2=(24,28,92); PURPLE=(58,32,110); TEAL=(20,180,200)
+EARTH=(38,120,220); EARTH2=(70,190,120); CREAM=(255,240,214); WHITE=(250,250,252)
+FUR=(232,140,62); FUR_D=(196,98,40); FUR_L=(250,178,96); PINK=(250,160,170)
+RED=(232,52,64); RED_D=(178,30,48); ORANGE=(255,122,40); GOLD=(255,196,64)
+NOODLE=(255,214,110); NOODLE_D=(240,178,70); BROWN=(120,72,36); INK=(38,26,34)
+SUIT_SH=(196,206,228); GREEN=(64,200,110); YOLK=(255,170,30)
+
+def sparkle(cx,cy,r,color=GOLD):
+    polygon([(cx,cy-r),(cx+r*0.22,cy-r*0.22),(cx+r,cy),(cx+r*0.22,cy+r*0.22),
+             (cx,cy+r),(cx-r*0.22,cy+r*0.22),(cx-r,cy),(cx-r*0.22,cy-r*0.22)],color)
+
+def heart(cx,cy,s,color=(255,110,150),alpha=1.0):
+    ellipse(cx-s*0.42,cy-s*0.25,s*0.48,s*0.48,color,alpha)
+    ellipse(cx+s*0.42,cy-s*0.25,s*0.48,s*0.48,color,alpha)
+    polygon([(cx-s*0.85,cy),(cx+s*0.85,cy),(cx,cy+s*1.05)],color,alpha)
 
 def background():
-    for y in range(CH):
-        t = y / CH
-        c = tuple(int(SPACE1[k] * (1 - t) + SPACE2[k] * t) for k in range(3))
-        row = bytes(c) * CW
-        buf[y * CW * 3:(y + 1) * CW * 3] = row
-    # stars (deterministic pseudo-random)
-    seed = 1234567
-    for _ in range(420):
-        seed = (seed * 1103515245 + 12345) % (2 ** 31)
-        x = seed % W
-        seed = (seed * 1103515245 + 12345) % (2 ** 31)
-        y = seed % H
-        r = 1 + (seed % 3)
-        a = 0.35 + (seed % 60) / 100
-        ellipse(x, y, r, r, (255, 255, 240), a)
+    for i in range(64):
+        t=i/63
+        c=tuple(int(NAVY[k]+(NAVY2[k]-NAVY[k])*t) for k in range(3))
+        fill_rect(0,i*16,1024,(i+1)*16,c)
     # nebula glows
-    ellipse(180, 170, 260, 150, (110, 70, 200), 0.20)
-    ellipse(880, 820, 300, 180, (40, 140, 220), 0.16)
-    ellipse(850, 150, 200, 120, (255, 110, 170), 0.12)
-
-
-CLIP = None
-
-
-def window():
-    # big round porthole behind the corgi, Earth inside
-    cx, cy, r = 512, 470, 400
-    ellipse(cx, cy, r + 34, r + 34, WALL_D)
-    ellipse(cx, cy, r + 20, r + 20, WALL)
-    # space inside
-    ellipse(cx, cy, r, r, (16, 22, 70))
-    seed = 987654
-    for _ in range(160):
-        seed = (seed * 1103515245 + 12345) % (2 ** 31)
-        a = (seed % 628) / 100
-        seed = (seed * 1103515245 + 12345) % (2 ** 31)
-        d = (seed % 380)
-        ellipse(cx + d * math.cos(a), cy + d * math.sin(a), 2, 2,
-                (255, 255, 235), 0.8)
-    # Earth, lower-left of the window
-    ex, ey, er = 330, 700, 300
-    # clip to window by drawing Earth then re-masking outside with wall ring
-    ellipse(ex, ey, er, er, EARTH)
-    ellipse(ex - 90, ey - 120, 120, 70, LAND, 0.95, rot=-0.5)
-    ellipse(ex + 60, ey - 40, 90, 55, LAND, 0.95, rot=0.4)
-    ellipse(ex - 20, ey + 90, 130, 65, LAND, 0.9, rot=0.2)
-    ellipse(ex + 150, ey + 120, 70, 45, LAND, 0.9, rot=-0.3)
-    for (x, y, rx, ry) in [(250, 560, 110, 26), (420, 640, 130, 30),
-                           (300, 760, 150, 34), (500, 540, 80, 20)]:
-        ellipse(x, y, rx, ry, (255, 255, 255), 0.75)
-    ellipse(ex, ey, er, er, (120, 200, 255), 0.18)
-    # re-mask: paint wall colour outside window circle but inside frame,
-    # then redraw inner space edge cleanly
-    for y in range(CH):
-        fy = y / S
-        dy = fy - cy
-        if abs(dy) > r + 20:
-            continue
-        half = math.sqrt(max(0.0, (r + 20) ** 2 - dy * dy))
-        inner = math.sqrt(max(0.0, r * r - dy * dy)) if abs(dy) <= r else 0
-        for x in range(CW):
-            fx = x / S
-            d = abs(fx - cx)
-            if inner < d <= half:
-                blend(x, y, WALL)
-    ring(cx, cy, r + 8, r + 8, 10, (235, 240, 252))
-    ring(cx, cy, r - 4, r - 4, 6, (90, 110, 170), 0.8)
-    # rivets
-    for i in range(12):
-        a = i * math.pi / 6
-        ellipse(cx + (r + 24) * math.cos(a), cy + (r + 24) * math.sin(a),
-                7, 7, (110, 124, 160))
-        ellipse(cx + (r + 22) * math.cos(a), cy + (r + 22) * math.sin(a),
-                3, 3, (230, 238, 252))
-    # glass shine
-    ellipse(330, 250, 190, 60, (255, 255, 255), 0.10, rot=-0.6)
-    # repaint anything that spilled outside the porthole frame
-    for y in range(CH):
-        fy = y / S
-        t = fy / H
-        c = tuple(int(SPACE1[k] * (1 - t) + SPACE2[k] * t) for k in range(3))
-        dy = fy - cy
-        if abs(dy) >= r + 34:
-            buf[y * CW * 3:(y + 1) * CW * 3] = bytes(c) * CW
-            continue
-        half = int(math.sqrt((r + 34) ** 2 - dy * dy) * S)
-        cxp = int(cx * S)
-        left = max(0, cxp - half)
-        right = min(CW, cxp + half)
-        if left > 0:
-            buf[y * CW * 3:y * CW * 3 + left * 3] = bytes(c) * left
-        if right < CW:
-            i = (y * CW + right) * 3
-            buf[i:(y + 1) * CW * 3] = bytes(c) * (CW - right)
-    # restore a few stars outside the frame
-    seed = 555111
-    for _ in range(260):
-        seed = (seed * 1103515245 + 12345) % (2 ** 31)
-        x = seed % W
-        seed = (seed * 1103515245 + 12345) % (2 ** 31)
-        y = seed % H
-        if math.hypot(x - cx, y - cy) > r + 44:
-            ellipse(x, y, 2, 2, (255, 255, 240), 0.75)
-
+    ellipse(180,150,300,150,PURPLE,0.35,rot=-0.4)
+    ellipse(880,120,260,130,(30,60,140),0.4,rot=0.3)
+    ellipse(512,980,560,220,PURPLE,0.28)
+    # stars deterministic
+    seed=7
+    for i in range(240):
+        seed=(seed*1103515245+12345)%(2**31)
+        x=seed%1024; seed=(seed*1103515245+12345)%(2**31); y=seed%1024
+        r=1.2+(seed%3)
+        ellipse(x,y,r,r,(255,255,240),0.55+ (seed%40)/100)
+    for (x,y,r) in [(90,90,20),(930,210,24),(860,60,15),(120,330,14),(960,520,16),(60,620,13)]:
+        sparkle(x,y,r)
+    # big Earth lower right, glowing rim
+    ellipse(860,900,360,360,(90,180,255),0.35)
+    ellipse(860,900,330,330,EARTH)
+    ellipse(760,800,150,90,EARTH2,rot=-0.5); ellipse(950,960,170,100,EARTH2,rot=0.4)
+    ellipse(700,950,90,55,EARTH2,rot=0.3); ellipse(980,760,80,45,(120,220,150),rot=-0.3)
+    ellipse(800,860,180,34,WHITE,0.75,rot=-0.25); ellipse(930,1020,200,36,WHITE,0.7,rot=0.2)
+    ellipse(1010,900,240,330,(8,16,60),0.38)  # night side shade
+    ring(860,900,330,330,7,(170,225,255),0.9,math.radians(95),math.radians(265))
+    # spaceship window arch top
+    ring(512,470,560,560,26,(150,165,200),1.0,math.radians(180),math.radians(360))
+    ring(512,470,560,560,8,(225,235,250),1.0,math.radians(195),math.radians(345))
+    for a in range(195,346,25):
+        x=512+560*math.cos(math.radians(a)); y=470+560*math.sin(math.radians(a))
+        ellipse(x,y,7,7,(90,105,140)); ellipse(x-2,y-2,2.5,2.5,WHITE)
 
 def corgi():
-    # floating body, tilted playfully
-    # tail stub
-    ellipse(700, 800, 46, 34, CREAM, rot=0.6)
-    ellipse(688, 788, 40, 30, CORGI, rot=0.6)
-    # legs in suit boots, kicked out
-    ellipse(430, 880, 90, 46, SUIT, rot=0.5)
-    ellipse(640, 895, 92, 46, SUIT, rot=-0.45)
-    ellipse(378, 918, 52, 34, ACCENT, rot=0.5)
-    ellipse(700, 925, 52, 34, ACCENT, rot=-0.45)
-    # body suit
-    ellipse(535, 745, 185, 165, SUIT_SH)
-    ellipse(530, 735, 180, 160, SUIT)
-    ellipse(530, 780, 120, 105, (255, 255, 255))
-    # chest control panel
-    fill_rect(478, 688, 582, 758, (52, 62, 96))
-    fill_rect(486, 696, 574, 750, (74, 88, 130))
-    ellipse(508, 716, 13, 13, (255, 92, 92))
-    ellipse(545, 716, 13, 13, TEAL)
-    ellipse(508, 740, 10, 10, (255, 210, 80))
-    fill_rect(530, 733, 566, 746, (160, 230, 255))
-    # mission patch: tiny planet
-    ellipse(640, 690, 34, 34, (255, 210, 80))
-    ellipse(640, 690, 27, 27, (64, 140, 240))
-    ellipse(632, 682, 12, 8, LAND)
-    ring(640, 690, 38, 13, 6, ACCENT)
-    # belt + stripes
-    ring(530, 735, 178, 158, 12, ACCENT, a0=0.25, a1=math.pi - 0.25)
-    # left arm reaching for the cup
-    curve(bez((390, 720), (300, 700), (250, 640), (238, 580)), 74, SUIT_SH)
-    curve(bez((390, 715), (305, 695), (258, 638), (246, 582)), 66, SUIT)
-    # right arm up holding chopsticks
-    curve(bez((670, 710), (775, 640), (818, 545), (828, 452)), 74, SUIT_SH)
-    curve(bez((668, 705), (768, 635), (810, 542), (820, 456)), 66, SUIT)
-    # paws (gloves)
-    ellipse(240, 572, 42, 38, ACCENT)
-    ellipse(240, 566, 34, 30, (255, 150, 92))
-    ellipse(826, 444, 42, 38, ACCENT)
-    ellipse(826, 438, 34, 30, (255, 150, 92))
-    # head
-    ellipse(520, 470, 168, 150, CORGI_D)
-    ellipse(515, 462, 164, 146, CORGI)
-    # ears poking up inside helmet
-    polygon([(392, 392), (360, 268), (468, 330)], CORGI_D)
-    polygon([(398, 378), (378, 292), (452, 336)], CORGI)
-    polygon([(402, 362), (392, 306), (436, 338)], PINK)
-    polygon([(628, 330), (706, 252), (668, 392)], CORGI_D)
-    polygon([(632, 336), (690, 278), (656, 378)], CORGI)
-    polygon([(640, 340), (676, 298), (652, 364)], PINK)
-    # cream face blaze + muzzle
-    ellipse(518, 520, 108, 92, CREAM)
-    ellipse(518, 430, 46, 78, CREAM, 0.95)
-    ellipse(420, 520, 44, 30, PINK, 0.55)
-    ellipse(616, 520, 44, 30, PINK, 0.55)
-    # happy closed eyes (arcs)
-    ring(452, 478, 30, 24, 11, INK, a0=math.pi * 1.08, a1=math.pi * 1.92)
-    ring(584, 478, 30, 24, 11, INK, a0=math.pi * 1.08, a1=math.pi * 1.92)
-    # brows raised in noodle bliss
-    ring(452, 446, 32, 20, 8, CORGI_D, a0=math.pi * 1.15, a1=math.pi * 1.85)
-    ring(584, 446, 32, 20, 8, CORGI_D, a0=math.pi * 1.15, a1=math.pi * 1.85)
-    # nose
-    ellipse(518, 528, 30, 21, INK)
-    ellipse(508, 520, 10, 6, (255, 255, 255), 0.85)
-    # open slurping mouth
-    ellipse(518, 578, 34, 30, (120, 44, 52))
-    ellipse(518, 592, 24, 15, (255, 130, 150))
-    ring(518, 566, 40, 34, 8, INK, a0=0.15, a1=math.pi - 0.15)
-    # helmet bubble over head
-    ring(518, 448, 212, 198, 14, (210, 232, 255), 0.9)
-    ellipse(518, 448, 212, 198, (190, 225, 255), 0.10)
-    ellipse(392, 330, 95, 42, (255, 255, 255), 0.35, rot=-0.7)
-    ellipse(650, 560, 60, 26, (255, 255, 255), 0.18, rot=-0.7)
-    # helmet base ring
-    ring(518, 618, 150, 42, 20, WALL_D)
-    ring(518, 612, 150, 42, 12, WALL)
-
+    # suit body (behind head), chubby bean
+    ellipse(520,880,300,240,WHITE)
+    ellipse(640,900,210,210,SUIT_SH,0.55)          # shade right
+    ellipse(430,830,190,170,WHITE,0.9)             # light left
+    # legs/boots floating, kicked apart (zero-g joy)
+    ellipse(300,1010,105,62,WHITE,rot=0.5); ellipse(255,1050,78,48,ORANGE,rot=0.5)
+    ellipse(255,1036,78,20,(255,170,90),rot=0.5)
+    ellipse(760,1000,105,62,WHITE,rot=-0.45); ellipse(815,1035,78,48,ORANGE,rot=-0.45)
+    ellipse(815,1021,78,20,(255,170,90),rot=-0.45)
+    # left arm waving up
+    curve(bez((300,800),(170,760),(120,640),(150,520)),86,WHITE)
+    curve(bez((300,800),(170,760),(120,640),(150,520)),86,SUIT_SH,0.0)
+    ellipse(150,500,58,58,ORANGE); ellipse(132,482,20,14,(255,180,110))
+    for dx in (-30,0,30): ellipse(150+dx,452,17,24,ORANGE)
+    # tail wag right
+    ellipse(815,830,62,40,CREAM,rot=-0.6); ellipse(845,812,34,24,FUR,rot=-0.6)
+    # ears big pointed, tilted out
+    polygon([(300,330),(215,95),(430,215)],FUR_D)
+    polygon([(310,300),(255,150),(400,225)],PINK)
+    polygon([(730,330),(825,95),(605,215)],FUR_D)
+    polygon([(720,300),(785,150),(635,225)],PINK)
+    # head huge
+    ellipse(515,430,285,245,FUR)
+    ellipse(660,455,190,215,FUR_D,0.45)            # shadow side
+    ellipse(405,360,170,140,FUR_L,0.65)            # light
+    # cream blaze + muzzle
+    ellipse(515,385,78,150,CREAM)
+    ellipse(515,545,175,118,CREAM)
+    ellipse(615,565,110,92,(240,214,178),0.7)
+    # cheeks blush
+    ellipse(345,540,58,36,(255,140,150),0.75,rot=-0.2)
+    ellipse(690,540,58,36,(255,140,150),0.75,rot=0.2)
+    # eyes big shiny looking down-left at noodles
+    for ex in (415,620):
+        ellipse(ex,455,46,58,WHITE)
+        ellipse(ex-8,468,34,44,(70,40,26))
+        ellipse(ex-10,472,20,28,INK)
+        ellipse(ex-20,448,13,13,WHITE); ellipse(ex+8,488,7,7,WHITE)
+        curve(bez((ex-48,425),(ex-20,398),(ex+25,398),(ex+48,428)),13,INK)
+    # brows raised happy
+    curve(bez((368,378),(405,356),(448,356),(468,380)),12,FUR_D)
+    curve(bez((572,380),(595,354),(642,356),(668,380)),12,FUR_D)
+    # nose + slurp mouth O with tongue
+    ellipse(515,525,42,30,INK); ellipse(500,514,14,9,(120,110,130))
+    ellipse(515,612,52,44,(120,40,50))
+    ellipse(515,632,36,24,(255,120,150))
+    curve(bez((462,600),(490,578),(545,578),(568,600)),10,INK)
+    # helmet bubble over head: rim + glass highlights
+    ring(515,435,330,300,13,(190,225,255),0.95)
+    ring(515,435,330,300,5,WHITE,0.9,math.radians(160),math.radians(300))
+    ellipse(330,265,120,42,WHITE,0.28,rot=-0.55)
+    ellipse(715,300,52,20,WHITE,0.22,rot=0.6)
+    # collar ring
+    ellipse(515,742,205,34,(170,185,215))
+    ellipse(515,734,205,30,(225,235,250))
+    ellipse(515,740,168,22,SUIT_SH)
+    # chest panel + mission patch + stripes
+    polygon([(445,800),(590,800),(590,905),(445,905)],(30,42,80))
+    ellipse(480,835,17,17,RED); ellipse(530,835,17,17,TEAL); ellipse(480,875,13,13,GOLD)
+    fill_rect(512,862,572,888,(140,220,255))
+    ellipse(685,815,46,46,GOLD); ellipse(685,815,38,38,(30,60,140))
+    sparkle(685,805,17,WHITE); ellipse(685,838,20,9,ORANGE)
+    curve(bez((300,930),(450,985),(620,985),(745,920)),20,ORANGE)
+    # right arm reaching to chopsticks (front)
+    curve(bez((740,820),(860,760),(905,650),(880,545)),84,WHITE)
+    ellipse(880,530,56,56,ORANGE); ellipse(862,512,19,13,(255,180,110))
 
 def ramen():
-    # floating cup at left paw
-    cx, cy = 215, 470
-    # cup body (trapezoid)
-    polygon([(cx - 88, cy - 60), (cx + 88, cy - 60),
-             (cx + 64, cy + 92), (cx - 64, cy + 92)], (255, 92, 92))
-    polygon([(cx - 88, cy - 60), (cx - 20, cy - 60),
-             (cx - 30, cy + 92), (cx - 64, cy + 92)], (255, 120, 110))
-    fill_rect(cx - 76, cy + 6, cx + 76, cy + 30, (255, 255, 255), 0.9)
-    # label swirl
-    ring(cx, cy + 58, 26, 26, 8, (255, 255, 255), a0=0, a1=math.pi * 1.6)
-    ellipse(cx, cy + 58, 8, 8, (255, 255, 255))
-    # broth surface
-    ellipse(cx, cy - 60, 88, 26, BROTH)
-    ellipse(cx, cy - 63, 78, 20, (255, 190, 92))
-    # toppings: egg, narutomaki, greens
-    ellipse(cx - 42, cy - 66, 24, 13, (255, 250, 235))
-    ellipse(cx - 42, cy - 66, 11, 7, (255, 176, 40))
-    ellipse(cx + 44, cy - 62, 20, 11, (255, 250, 245))
-    ring(cx + 44, cy - 62, 10, 6, 5, PINK)
-    for (x, y) in [(cx + 2, cy - 74), (cx + 18, cy - 66), (cx - 8, cy - 62)]:
-        ellipse(x, y, 9, 5, (70, 190, 110))
-    # noodle mound in cup
-    for i in range(5):
-        ring(cx - 40 + i * 20, cy - 72 - (i % 2) * 8, 17, 10, 7, NOODLE,
-             a0=math.pi, a1=2 * math.pi)
-    # chopsticks from right paw to cup, lifting noodles
-    line(830, 432, 302, 388, 11, (146, 92, 48))
-    line(812, 462, 294, 420, 11, (170, 110, 58))
-    ellipse(830, 432, 9, 9, (120, 72, 36))
-    # lifted noodle bundle: wavy strands from chopsticks to mouth
-    for k in range(7):
-        off = (k - 3) * 13
-        pts = []
-        for i in range(41):
-            t = i / 40
-            x = 305 + (505 - 305) * t + off * (1 - t * 0.7)
-            y = 405 + (565 - 405) * t + math.sin(t * 9 + k) * 16 * (1 - t)
-            pts.append((x, y))
-        curve(pts, 8, NOODLE)
-        curve([(x, y - 2) for x, y in pts], 3, (255, 232, 160))
-    # dangling strands from chopsticks back to cup
-    for k in range(5):
-        off = (k - 2) * 16
-        pts = []
-        for i in range(31):
-            t = i / 30
-            x = 300 + off - 60 * t
-            y = 400 + 55 * t + math.sin(t * 7 + k * 2) * 10
-            pts.append((x, y))
-        curve(pts, 7, NOODLE)
-    # escaping droplets + a runaway egg in zero gravity
-    for (x, y, r) in [(350, 330, 12), (420, 300, 9), (610, 330, 11),
-                      (700, 420, 8), (300, 560, 9), (760, 640, 10)]:
-        ellipse(x, y, r, r * 1.25, BROTH, 0.9)
-        ellipse(x - r * 0.3, y - r * 0.4, r * 0.35, r * 0.35,
-                (255, 255, 255), 0.9)
-    ellipse(858, 300, 34, 26, (255, 250, 235), rot=0.5)
-    ellipse(858, 300, 16, 12, (255, 176, 40), rot=0.5)
-    # steam hearts
-    for (x, y, s) in [(180, 330, 16), (250, 300, 12)]:
-        ellipse(x - s * 0.5, y, s * 0.62, s * 0.62, PINK, 0.9)
-        ellipse(x + s * 0.5, y, s * 0.62, s * 0.62, PINK, 0.9)
-        polygon([(x - s, y + s * 0.2), (x + s, y + s * 0.2),
-                 (x, y + s * 1.5)], PINK, 0.9)
-
+    # chopsticks from right paw to noodle lift point, above face line
+    line(895,505,430,640,13,BROWN); line(880,560,445,675,13,(150,96,48))
+    ellipse(895,505,10,10,GOLD)
+    # noodle strands: from cup up to sticks then arc into mouth
+    for i,off in enumerate(range(-58,62,12)):
+        c=NOODLE if i%2==0 else NOODLE_D
+        curve(bez((300+off,760),(330+off,660),(400+off//2,640),(438,645)),11,c)
+        curve(bez((438,652),(470+off//3,640),(492,622),(508,606)),11,c)
+    # hanging loops for chaos
+    for (x,y,r) in [(360,700,34),(405,725,26),(320,730,24)]:
+        ring(x,y,r,r*1.25,7,NOODLE,1.0,0,math.pi)
+    # steam curls
+    for sx in (215,300,385):
+        curve(bez((sx,720),(sx-28,665),(sx+30,620),(sx-5,565)),8,WHITE,0.35)
+    # cup foreground bottom-left, big
+    polygon([(120,770),(480,770),(445,1010),(160,1010)],RED)
+    polygon([(380,770),(480,770),(445,1010),(385,1010)],RED_D,0.75)
+    ellipse(300,770,182,52,(255,226,160))
+    ellipse(300,766,160,42,(255,196,110))
+    for (x,y) in [(210,758),(300,748),(390,760),(255,778),(350,780)]:
+        ring(x,y,30,13,7,NOODLE_D)
+    ellipse(205,762,34,20,WHITE); ellipse(205,762,15,10,YOLK)   # egg in cup
+    for (x,y) in [(330,752),(365,768),(290,770)]: ellipse(x,y,11,7,GREEN)
+    fill_rect(138,845,462,882,WHITE)
+    # paw print logo on cup
+    ellipse(300,945,34,27,WHITE)
+    for dx,dy in [(-42,-28),(-15,-40),(15,-40),(42,-28)]:
+        ellipse(300+dx,945+dy,13,17,WHITE)
+    ellipse(185,800,26,60,WHITE,0.35,rot=0.15)  # cup highlight
+    # left paw holding cup
+    ellipse(150,905,52,62,ORANGE); ellipse(132,878,18,13,(255,180,110))
+    for dy in (-34,0,34): ellipse(112,905+dy,20,16,ORANGE)
 
 def foreground():
-    # floating snack packets + stars sparkles
-    polygon([(120, 800), (205, 770), (225, 845), (140, 878)], TEAL)
-    polygon([(120, 800), (205, 770), (212, 800), (128, 830)],
-            (120, 230, 226))
-    ellipse(168, 822, 20, 14, (255, 255, 255), 0.9, rot=-0.35)
-    polygon([(838, 760), (918, 792), (898, 868), (818, 838)], (255, 210, 80))
-    ellipse(868, 815, 20, 14, ACCENT, 0.9, rot=0.4)
-    for (x, y, s) in [(140, 180, 18), (900, 200, 22), (880, 520, 15),
-                      (110, 620, 14), (760, 120, 13)]:
-        polygon([(x, y - s), (x + s * 0.28, y - s * 0.28), (x + s, y),
-                 (x + s * 0.28, y + s * 0.28), (x, y + s),
-                 (x - s * 0.28, y + s * 0.28), (x - s, y),
-                 (x - s * 0.28, y - s * 0.28)], (255, 240, 170), 0.95)
-    # vignette
-    for i in range(26):
-        ring(512, 512, 720 - i * 4, 720 - i * 4, 5, (4, 6, 24), 0.05)
-
+    # floating toppings orbit = zero-g chaos
+    ellipse(120,250,52,40,WHITE,rot=-0.4); ellipse(120,250,24,19,YOLK,rot=-0.4)  # egg
+    ellipse(905,330,46,46,WHITE); ring(905,330,24,24,11,(255,130,170))            # narutomaki
+    ellipse(905,330,7,7,(255,130,170))
+    curve(bez((845,150),(885,110),(935,130),(950,175)),30,(255,150,90))          # shrimp
+    curve(bez((845,150),(885,110),(935,130),(950,175)),12,(255,205,160))
+    polygon([(950,175),(995,150),(985,205)],(255,120,80))
+    for (x,y) in [(180,430),(855,700),(95,540),(940,620)]:
+        ellipse(x,y,17,11,GREEN,rot=0.5); ellipse(x,y,8,5,(180,255,190),rot=0.5)
+    curve(bez((120,700),(90,655),(130,620),(165,640)),15,RED)                    # chili
+    curve(bez((165,640),(180,625),(195,628),(200,612)),8,GREEN)
+    # broth droplets + hearts + motion arcs
+    for (x,y,r) in [(470,560,11),(560,545,8),(625,585,13),(395,590,8),(680,640,9)]:
+        ellipse(x,y,r,r*1.3,GOLD); ellipse(x-r*0.3,y-r*0.4,r*0.35,r*0.35,WHITE)
+    heart(215,150,26); heart(800,95,20,(255,150,180)); heart(105,800,18,(255,150,180),0.9)
+    ring(515,470,395,350,6,(140,220,255),0.5,math.radians(200),math.radians(255))
+    ring(515,470,425,378,5,GOLD,0.45,math.radians(285),math.radians(335))
+    sparkle(720,180,18); sparkle(150,950,15); sparkle(955,450,14)
 
 def downsample():
     out = bytearray(W * H * 3)
@@ -448,7 +333,7 @@ def write_png(path, rgb):
 
 def main():
     background()
-    window()
+
     corgi()
     ramen()
     foreground()
